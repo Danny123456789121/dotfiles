@@ -45,7 +45,7 @@ on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 # You can effectively turn off macOS "Hide application" (cmd-h) feature by toggling this flag
 # Useful if you don't use this macOS feature, but accidentally hit cmd-h or cmd-alt-h key
 # Also see: https://nikitabobko.github.io/AeroSpace/goodies#disable-hide-app
-automatically-unhide-macos-hidden-apps = false
+automatically-unhide-macos-hidden-apps = true  
 
 # Possible values: (qwerty|dvorak|colemak)
 # See https://nikitabobko.github.io/AeroSpace/guide#key-mapping
@@ -238,6 +238,10 @@ automatically-unhide-macos-hidden-apps = false
     run = "move-node-to-workspace E"
 
 [[on-window-detected]]
+    if.app-id = 'com.sap.cap.capconsole'
+    run = "move-node-to-workspace E"
+
+[[on-window-detected]]
     if.app-id = 'com.microsoft.Outlook'
     run = "move-node-to-workspace O"
 
@@ -260,3 +264,7 @@ automatically-unhide-macos-hidden-apps = false
 [[on-window-detected]]
     if.app-id = 'com.figma.Desktop'
     run = "move-node-to-workspace F"
+
+[[on-window-detected]]
+    if.app-id = 'com.parallels.desktop.console'
+    run = "move-node-to-workspace W"
