@@ -1,13 +1,32 @@
 // Place your key bindings in this file to override the defaults
 [
-    // Toggle between terminal and editor focus
-{
-    "key":     "ctrl+`",
+  // Toggle between terminal and editor focus
+  {
+    "key": "ctrl+`",
     "command": "workbench.action.terminal.focus"
-},
-{
-    "key":     "ctrl+`",
+  },
+  {
+    "key": "ctrl+`",
     "command": "workbench.action.focusActiveEditorGroup",
-    "when":    "terminalFocus"
-}
+    "when": "terminalFocus"
+  },
+  // navigate vs code explorer
+  {
+    "key": "ctrl+h",
+    "command": "workbench.action.previousEditor"
+  },
+  {
+    "key": "ctrl+l",
+    "command": "workbench.action.nextEditor"
+  },
+
+  //navigate to previous cursor position
+  {
+    "key": "ctrl+left",
+    "command": "workbench.action.navigateBack"
+  },
+  {
+    "key": "ctrl+right",
+    "command": "workbench.action.navigateForward"
+  }
 ]

@@ -61,7 +61,6 @@
   "editor.lineNumbers": "relative",
   "diffEditor.renderSideBySide": true,
   "gitlens.views.fileHistory.mode": "contributors",
-  "files.autoSave": "afterDelay",
   "git.confirmSync": false,
   "editor.cursorSurroundingLines": 150,
   "vim.insertModeKeyBindingsNonRecursive": [
@@ -71,5 +70,34 @@
     }
   ],
   "githubPullRequests.pullBranch": "never",
-  "githubPullRequests.createOnPublishBranch": "never"
+  "githubPullRequests.createOnPublishBranch": "never",
+  "sonarlint.connectedMode.connections.sonarqube": [
+    {
+      "serverUrl": "https://sonar.tools.sap",
+      "connectionId": "https-sonar-tools-sap-"
+    }
+  ],
+  "sonarlint.focusOnNewCode": false,
+  "git.suggestSmartCommit": false,
+  "aws.telemetry": false,
+  "git.ignoreMissingGitWarning": true,
+  "files.autoSave": "afterDelay",
+  "[javascript]": {
+    "editor.defaultFormatter": "vscode.typescript-language-features"
+  },
+  "sonarlint.pathToNodeExecutable": "/Users/i551112/.nvm/versions/node/v22.19.0/bin/node",
+  "gitlens.ai.model": "vscode",
+  "gitlens.ai.vscode.model": "copilot:gpt-4.1",
+  "parallels-desktop.extension.path": "/Users/i551112/.parallels-desktop-vscode",
+  "parallels-desktop.devops-service.path": "/Users/i551112/.parallels-desktop-vscode/tools/prldevops",
+  "parallels-desktop.prlctl.path": "/usr/local/bin/prlctl",
+  "parallels-desktop.git.path": "/usr/bin/git",
+  "parallels-desktop.brew.path": "/opt/homebrew/bin/brew",
+  "i18n-ally.localesPaths": ["src/utils/locales"],
+  "i18n-ally.keystyle": "nested",
+  "i18n-ally.sourceLanguage": "en",
+  "i18n-ally.annotations": true,
+  "i18n-ally.enabledParsers": ["json"],
+  "i18n-ally.pathMatcher": "translations_{locale}.json",
+  "terminal.integrated.stickyScroll.enabled": false
 }
