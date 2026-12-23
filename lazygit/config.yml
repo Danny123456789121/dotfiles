@@ -1,0 +1,8 @@
+gui:
+  showCommandLog: false
+  showRandomTip: false
+  showBottomLine: false
+  showPanelJumps: false
+  showListFooter: false
+  expandFocusedSidePanel: true
+  nerdFontsVersion: "3"
