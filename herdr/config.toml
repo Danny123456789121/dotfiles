@@ -16,6 +16,11 @@ new_tab = ["prefix+c", "ctrl+alt+c"]
 split_vertical = ["prefix+v", "ctrl+alt+d"]
 split_horizontal = ["prefix+minus", "ctrl+alt+shift+d"]
 zoom = ["prefix+z", "ctrl+alt+z"]
+previous_workspace = "ctrl+alt+up"
+next_workspace = "ctrl+alt+down"
+switch_workspace = "ctrl+alt+1..9"
+previous_agent = "ctrl+up"
+next_agent = "ctrl+down"
 
 [[keys.command]]
 key = "prefix+f"

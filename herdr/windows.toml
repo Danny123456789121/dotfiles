@@ -2,3 +2,5 @@
 [terminal]
 default_shell = 'C:\Program Files\Git\bin\bash.exe'
 shell_mode = "login"
+# Windows Terminal cannot draw Kitty images; uploads only leave blank boxes or leak base64 (herdr #5657).
+kitty_graphics = false
