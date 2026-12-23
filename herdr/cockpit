@@ -1,0 +1,27 @@
+#!/usr/bin/env bun
+// cockpit [folder]: new herdr workspace for the folder, split as in layout.json
+import { basename, dirname, join, resolve } from "node:path";
+import { realpathSync } from "node:fs";
+
+const herdr = (...args) => {
+  const r = Bun.spawnSync(["herdr", ...args]);
+  const out = r.stdout.toString();
+  const res = out ? JSON.parse(out) : {};
+  if (!r.success || res.error) throw new Error(`herdr ${args.join(" ")}: ${res.error?.message ?? r.stderr}`);
+  return res.result;
+};
+
+const place = (node, pane) => {
+  if (node.type === "split") {
+    const second = herdr("pane", "split", pane, "--direction", node.direction, "--ratio", String(node.ratio)).pane.pane_id;
+    place(node.first, pane);
+    place(node.second, second);
+  } else if (node.type === "pane") {
+    herdr("pane", "rename", pane, node.label);
+    if (node.run) herdr("pane", "run", pane, node.run);
+  } else throw new Error(`layout.json: unknown node ${JSON.stringify(node)}`);
+};
+
+const dir = resolve(process.argv[2] ?? ".");
+const layout = await Bun.file(join(dirname(realpathSync(Bun.main)), "layout.json")).json();
+place(layout, herdr("workspace", "create", "--cwd", dir, "--label", basename(dir), "--focus").root_pane.pane_id);

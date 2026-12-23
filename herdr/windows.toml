@@ -1,0 +1,4 @@
+# Windows only: herdr ignores $SHELL here and would open PowerShell.
+[terminal]
+default_shell = 'C:\Program Files\Git\bin\bash.exe'
+shell_mode = "login"

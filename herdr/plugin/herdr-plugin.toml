@@ -1,0 +1,14 @@
+id = "cockpit.tasks"
+name = "Cockpit task log"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Popup that follows a task's log; opened by the tasks panel"
+platforms = ["linux", "macos", "windows"]
+
+[[panes]]
+id = "log"
+title = "Task log"
+placement = "popup"
+width = "90%"
+height = "80%"
+command = ["node", "logview.js"]

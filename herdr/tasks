@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+// tasks [folder]: the project's package.json scripts and .vscode/tasks.json tasks with a live status; enter opens the log in a herdr popup
+const { spawn, spawnSync } = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+// tasks.json is JSONC: drop comments and trailing commas, but never inside strings
+function stripJsonc(s) {
+  let out = "";
+  let str = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (str) {
+      out += c;
+      if (c === "\\") out += s[++i];
+      else if (c === '"') str = false;
+    } else if (c === '"') {
+      str = true;
+      out += c;
+    } else if (c === "/" && s[i + 1] === "/") {
+      while (i < s.length && s[i] !== "\n") i++;
+      out += "\n";
+    } else if (c === "/" && s[i + 1] === "*") {
+      i = s.indexOf("*/", i + 2);
+      if (i < 0) break;
+      i++;
+    } else {
+      if (c === "}" || c === "]") out = out.replace(/,(\s*)$/, "$1");
+      out += c;
+    }
+  }
+  return out;
+}
+
+function loadTasks(dir) {
+  const read = (f) => {
+    const p = path.join(dir, f);
+    return fs.existsSync(p) ? JSON.parse(stripJsonc(fs.readFileSync(p, "utf8").replace(/^\uFEFF/, ""))) : {};
+  };
+  const tasks = Object.keys(read("package.json").scripts ?? {}).map((name) => ({ name, cmd: `npm run ${name}` }));
+  for (const t of read(".vscode/tasks.json").tasks ?? []) {
+    // shortcut: only shell/process tasks with a plain command; dependsOn, inputs and VS Code-only types are skipped
+    if ((t.type === "shell" || t.type === "process") && t.label && t.command)
+      tasks.push({ name: t.label, cmd: [t.command, ...(t.args ?? [])].join(" ") });
+  }
+  return tasks;
+}
+
+function main() {
+  const dir = path.resolve(process.argv[2] ?? ".");
+  const tasks = loadTasks(dir);
+  if (!tasks.length) {
+    console.error(`no tasks in ${dir}`);
+    process.exit(1);
+  }
+  const logDir = path.join(os.tmpdir(), "cockpit-tasks", crypto.createHash("sha1").update(dir).digest("hex").slice(0, 12));
+  fs.mkdirSync(logDir, { recursive: true });
+  const win = process.platform === "win32";
+  let sel = 0;
+  let help = false;
+  let msg = "";
+
+  const start = (t) => {
+    t.log = path.join(logDir, `${t.name.replace(/[^\w.-]/g, "_")}.log`);
+    const out = fs.openSync(t.log, "w");
+    t.proc = spawn(t.cmd, { cwd: dir, shell: true, detached: !win, windowsHide: true, stdio: ["ignore", out, out], env: { ...process.env, FORCE_COLOR: "1" } });
+    fs.closeSync(out);
+    Object.assign(t, { start: Date.now(), end: null, code: null, stopped: false });
+    t.proc.on("exit", (code) => {
+      Object.assign(t, { proc: null, end: Date.now(), code });
+      if (t.restart) {
+        t.restart = false;
+        start(t);
+      }
+      draw();
+    });
+  };
+  const stop = (t) => {
+    if (!t.proc) return;
+    t.stopped = true;
+    // npm/next run in child processes; kill the whole tree, not just the shell
+    if (win) spawnSync("taskkill", ["/pid", String(t.proc.pid), "/t", "/f"], { windowsHide: true });
+    else
+      try {
+        process.kill(-t.proc.pid, "SIGTERM");
+      } catch {}
+  };
+  const openLog = (t) => {
+    if (!t.log) return void (msg = `${t.name} has not run yet`);
+    const r = spawnSync(process.env.HERDR_BIN_PATH || "herdr", ["plugin", "pane", "open", "--plugin", "cockpit.tasks", "--entrypoint", "log", "--placement", "popup", "--env", `TASK_LOG=${t.log}`, "--env", `TASK_NAME=${t.name}`], { encoding: "utf8", windowsHide: true });
+    let err = r.error?.message;
+    try {
+      err ??= JSON.parse(r.stdout).error?.message;
+    } catch {
+      err ??= r.stderr.trim() || "herdr not reachable";
+    }
+    msg = err ? `log popup: ${err}` : "";
+  };
+
+  const C = (code, s) => `\x1b[${code}m${s}\x1b[0m`;
+  const ago = (ms) => {
+    const s = Math.floor(ms / 1000);
+    return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+  };
+  const status = (t, now) => {
+    if (t.proc) return [C(32, "●"), C(2, ago(now - t.start))];
+    if (!t.end || t.stopped) return [C(2, "○"), ""];
+    return t.code === 0 ? [C(32, "✓"), ""] : [C(31, "✗"), ""];
+  };
+  const width = Math.max(...tasks.map((t) => t.name.length));
+  function draw() {
+    const now = Date.now();
+    // shortcut: no scrolling; tasks beyond the pane height are cut off, add a viewport if a project ever has that many
+    const lines = ["", ` ${C(2, path.basename(dir))}`, ""];
+    tasks.forEach((t, i) => {
+      const [icon, text] = status(t, now);
+      const name = t.name.padEnd(width);
+      lines.push(` ${i === sel ? C(36, "›") : " "} ${icon}  ${i === sel ? C(1, name) : name}   ${text}`);
+    });
+    lines.push("");
+    if (msg) lines.push(` ${C(33, msg)}`);
+    else if (help) lines.push(C(2, " j/k select · s start/stop · r restart · enter log · q quit"));
+    else lines.push(C(2, " ? keys"));
+    process.stdout.write(`\x1b[H${lines.map((l) => `${l}\x1b[K`).join("\r\n")}\x1b[J`);
+  }
+
+  const quit = () => {
+    tasks.forEach(stop);
+    process.stdout.write("\x1b[?25h\x1b[?1049l");
+    process.exit(0);
+  };
+  const onKey = (k) => {
+    const t = tasks[sel];
+    msg = "";
+    if (k === "q" || k === "\u0003") return quit();
+    if (k === "j" || /^\x1b[[O]B$/.test(k)) sel = (sel + 1) % tasks.length;
+    else if (k === "k" || /^\x1b[[O]A$/.test(k)) sel = (sel - 1 + tasks.length) % tasks.length;
+    else if (k === "s") (t.proc ? stop : start)(t);
+    else if (k === "r") t.proc ? ((t.restart = true), stop(t)) : start(t);
+    else if (k === "\r") openLog(t);
+    else if (k === "?") help = !help;
+  };
+  process.stdout.write("\x1b[?1049h\x1b[?25l");
+  process.stdin.setRawMode(true);
+  process.stdin.setEncoding("utf8");
+  // one read can hold several keys (fast typing, paste); split arrows from single characters
+  process.stdin.on("data", (chunk) => {
+    for (const k of chunk.match(/\x1b[[O][A-D]|[\s\S]/g) ?? []) onKey(k);
+    draw();
+  });
+  process.on("SIGHUP", quit);
+  process.stdout.on("resize", draw);
+  setInterval(draw, 1000);
+  draw();
+}
+
+if (require.main === module) main();
+module.exports = { stripJsonc, loadTasks };
